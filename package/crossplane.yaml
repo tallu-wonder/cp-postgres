@@ -1,0 +1,28 @@
+apiVersion: meta.pkg.crossplane.io/v1alpha1
+kind: Provider
+metadata:
+  name: provider-postgresql
+  annotations:
+    meta.crossplane.io/maintainer: Crossplane Maintainers <info@crossplane.io>
+    meta.crossplane.io/source: github.com/crossplane-contrib/provider-postgresql
+    meta.crossplane.io/license: Apache-2.0
+    meta.crossplane.io/description: |
+      A Crossplane provider for managing PostgreSQL resources including databases,
+      roles, schemas, grants, extensions, publications, subscriptions, and
+      row-level security policies.
+    meta.crossplane.io/readme: |
+      provider-postgresql is a Crossplane provider for managing PostgreSQL
+      database resources declaratively using the Kubernetes API.
+
+      ## Features
+      - Database management with full options (encoding, collation, templates)
+      - Role/user management with all PostgreSQL options
+      - Schema creation and ownership management
+      - Comprehensive grant management (database, schema, table, column, sequence, function, type)
+      - Default privileges (ALTER DEFAULT PRIVILEGES)
+      - Extension management
+      - Logical replication (publications and subscriptions)
+      - Row-level security policies
+spec:
+  controller:
+    image: crossplane/provider-postgresql:latest

@@ -1,0 +1,86 @@
+---
+# First, create a secret for the role password
+apiVersion: v1
+kind: Secret
+metadata:
+  name: myapp-admin-password
+  namespace: default
+type: Opaque
+stringData:
+  password: "super-secret-password"
+---
+# Admin role with full privileges
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Role
+metadata:
+  name: myapp-admin
+spec:
+  forProvider:
+    name: myapp_admin
+    # Reference to password secret
+    passwordSecretRef:
+      namespace: default
+      name: myapp-admin-password
+      key: password
+    # Can log in to the database
+    login: true
+    # Privilege flags
+    superuser: false
+    createDb: true
+    createRole: false
+    inherit: true
+    replication: false
+    bypassRls: false
+    # Connection limit (-1 = unlimited)
+    connectionLimit: 20
+    # Password expiration (RFC3339 format)
+    validUntil: "2025-12-31T23:59:59Z"
+    # Session configuration parameters
+    configurationParameters:
+      statement_timeout: "30s"
+      search_path: "myapp,public"
+  providerConfigRef:
+    name: default
+---
+# Readonly role for reporting
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Role
+metadata:
+  name: myapp-readonly
+spec:
+  forProvider:
+    name: myapp_readonly
+    passwordSecretRef:
+      namespace: default
+      name: myapp-readonly-password
+      key: password
+    login: true
+    superuser: false
+    createDb: false
+    createRole: false
+    inherit: true
+    connectionLimit: 10
+    configurationParameters:
+      default_transaction_read_only: "on"
+  providerConfigRef:
+    name: default
+---
+# Application role that inherits from a group
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Role
+metadata:
+  name: myapp-service
+spec:
+  forProvider:
+    name: myapp_service
+    passwordSecretRef:
+      namespace: default
+      name: myapp-service-password
+      key: password
+    login: true
+    inherit: true
+    # Member of these roles (inherits their privileges)
+    inRoles:
+      - myapp_admin
+  providerConfigRef:
+    name: default

@@ -1,0 +1,75 @@
+---
+# First, create a secret with publisher connection details
+apiVersion: v1
+kind: Secret
+metadata:
+  name: publisher-connection
+  namespace: default
+type: Opaque
+stringData:
+  connectionString: "host=publisher.example.com port=5432 dbname=myapp_production user=replication password=replication-password"
+---
+# Subscription to replicate data from publisher
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Subscription
+metadata:
+  name: myapp-subscription
+spec:
+  forProvider:
+    name: myapp_sub
+    database: myapp_replica
+    # Owner of the subscription
+    owner: myapp_admin
+    # Connection to publisher (stored in secret)
+    connectionSecretRef:
+      namespace: default
+      name: publisher-connection
+      key: connectionString
+    # Publications to subscribe to
+    publications:
+      - myapp_pub
+    # Whether subscription is active
+    enabled: true
+    # Create replication slot on publisher
+    createSlot: true
+    # Custom slot name (optional)
+    slotName: myapp_sub_slot
+    # Copy existing data from publisher
+    copyData: true
+    # Synchronous commit setting for apply workers
+    # Options: on, off, local, remote_write, remote_apply
+    synchronousCommit: "off"
+    # Connect to publisher immediately
+    connect: true
+    # Binary transfer mode (PostgreSQL 14+)
+    binary: false
+    # Streaming mode: off, on, parallel (PostgreSQL 14+)
+    streaming: "off"
+    # Two-phase commit (PostgreSQL 15+)
+    twoPhase: false
+    # Disable on error (PostgreSQL 15+)
+    disableOnError: false
+    # Drop slot on publisher when deleting
+    dropCascade: true
+  providerConfigRef:
+    name: default
+---
+# Simple subscription with minimal configuration
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Subscription
+metadata:
+  name: simple-subscription
+spec:
+  forProvider:
+    name: simple_sub
+    database: myapp_replica
+    connectionSecretRef:
+      namespace: default
+      name: publisher-connection
+      key: connectionString
+    publications:
+      - myapp_all_pub
+    enabled: true
+    copyData: true
+  providerConfigRef:
+    name: default

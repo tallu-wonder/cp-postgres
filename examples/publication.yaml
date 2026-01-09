@@ -1,0 +1,74 @@
+---
+# Publication for logical replication - publish specific tables
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Publication
+metadata:
+  name: myapp-publication
+spec:
+  forProvider:
+    name: myapp_pub
+    database: myapp_production
+    # Owner of the publication
+    owner: myapp_admin
+    # Publish all tables (mutually exclusive with tables list)
+    allTables: false
+    # Specific tables to publish
+    tables:
+      - schema: myapp
+        name: users
+      - schema: myapp
+        name: orders
+      - schema: myapp
+        name: products
+    # Which operations to publish
+    publishOperations:
+      insert: true
+      update: true
+      delete: true
+      truncate: false
+    # For partitioned tables, publish via root
+    publishViaPartitionRoot: false
+    # Drop dependent objects when deleting
+    dropCascade: false
+  providerConfigRef:
+    name: default
+---
+# Publication for all tables
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Publication
+metadata:
+  name: myapp-all-tables-pub
+spec:
+  forProvider:
+    name: myapp_all_pub
+    database: myapp_production
+    allTables: true
+    publishOperations:
+      insert: true
+      update: true
+      delete: true
+      truncate: true
+  providerConfigRef:
+    name: default
+---
+# Publication with column filtering (PostgreSQL 15+)
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Publication
+metadata:
+  name: myapp-filtered-pub
+spec:
+  forProvider:
+    name: myapp_filtered_pub
+    database: myapp_production
+    tables:
+      - schema: myapp
+        name: users
+        # Only publish these columns
+        columns:
+          - id
+          - username
+          - created_at
+        # Row filter expression
+        where: "status = 'active'"
+  providerConfigRef:
+    name: default

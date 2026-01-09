@@ -1,0 +1,177 @@
+---
+# Grant database-level privileges
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: myapp-readonly-connect
+spec:
+  forProvider:
+    role: myapp_readonly
+    database: myapp_production
+    privileges:
+      database:
+        privileges:
+          - CONNECT
+  providerConfigRef:
+    name: default
+---
+# Grant schema-level privileges (USAGE and CREATE)
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: myapp-admin-schema-all
+spec:
+  forProvider:
+    role: myapp_admin
+    database: myapp_production
+    privileges:
+      schema:
+        name: myapp
+        privileges:
+          - USAGE
+          - CREATE
+  providerConfigRef:
+    name: default
+---
+# Grant USAGE on schema to readonly role
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: myapp-readonly-schema-usage
+spec:
+  forProvider:
+    role: myapp_readonly
+    database: myapp_production
+    privileges:
+      schema:
+        name: myapp
+        privileges:
+          - USAGE
+  providerConfigRef:
+    name: default
+---
+# Grant SELECT on all tables in schema
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: myapp-readonly-tables-select
+spec:
+  forProvider:
+    role: myapp_readonly
+    database: myapp_production
+    privileges:
+      tables:
+        schema: myapp
+        allTables: true
+        privileges:
+          - SELECT
+  providerConfigRef:
+    name: default
+---
+# Grant specific table privileges
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: myapp-service-tables
+spec:
+  forProvider:
+    role: myapp_service
+    database: myapp_production
+    privileges:
+      tables:
+        schema: myapp
+        tables:
+          - users
+          - orders
+          - products
+        privileges:
+          - SELECT
+          - INSERT
+          - UPDATE
+          - DELETE
+  providerConfigRef:
+    name: default
+---
+# Grant column-level privileges
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: myapp-limited-columns
+spec:
+  forProvider:
+    role: myapp_limited
+    database: myapp_production
+    privileges:
+      tables:
+        schema: myapp
+        tables:
+          - users
+        privileges:
+          - SELECT
+        columns:
+          - table: users
+            columns:
+              - id
+              - username
+              - email
+            privileges:
+              - SELECT
+              - UPDATE
+  providerConfigRef:
+    name: default
+---
+# Grant sequence privileges
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: myapp-service-sequences
+spec:
+  forProvider:
+    role: myapp_service
+    database: myapp_production
+    privileges:
+      sequences:
+        schema: myapp
+        allSequences: true
+        privileges:
+          - USAGE
+          - SELECT
+  providerConfigRef:
+    name: default
+---
+# Grant function privileges
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: myapp-service-functions
+spec:
+  forProvider:
+    role: myapp_service
+    database: myapp_production
+    privileges:
+      functions:
+        schema: myapp
+        allFunctions: true
+        privileges:
+          - EXECUTE
+  providerConfigRef:
+    name: default
+---
+# Grant WITH GRANT OPTION (allows grantee to grant to others)
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: myapp-admin-grant-option
+spec:
+  forProvider:
+    role: myapp_admin
+    database: myapp_production
+    privileges:
+      schema:
+        name: myapp
+        privileges:
+          - USAGE
+          - CREATE
+    withGrantOption: true
+  providerConfigRef:
+    name: default

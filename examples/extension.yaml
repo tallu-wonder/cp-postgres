@@ -1,0 +1,71 @@
+---
+# Install common PostgreSQL extensions
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Extension
+metadata:
+  name: pgcrypto
+spec:
+  forProvider:
+    name: pgcrypto
+    database: myapp_production
+    # Schema to install extension in (optional)
+    schema: public
+    # Specific version (optional, uses default if not specified)
+    # version: "1.3"
+    # Install dependencies automatically
+    cascade: true
+    # Drop dependent objects when deleting
+    dropCascade: false
+  providerConfigRef:
+    name: default
+---
+# UUID generation extension
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Extension
+metadata:
+  name: uuid-ossp
+spec:
+  forProvider:
+    name: uuid-ossp
+    database: myapp_production
+    cascade: true
+  providerConfigRef:
+    name: default
+---
+# PostGIS extension for geographic data
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Extension
+metadata:
+  name: postgis
+spec:
+  forProvider:
+    name: postgis
+    database: myapp_production
+    cascade: true
+  providerConfigRef:
+    name: default
+---
+# pg_stat_statements for query analysis
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Extension
+metadata:
+  name: pg-stat-statements
+spec:
+  forProvider:
+    name: pg_stat_statements
+    database: myapp_production
+  providerConfigRef:
+    name: default
+---
+# hstore for key-value storage
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Extension
+metadata:
+  name: hstore
+spec:
+  forProvider:
+    name: hstore
+    database: myapp_production
+    schema: myapp
+  providerConfigRef:
+    name: default

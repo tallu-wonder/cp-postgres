@@ -1,0 +1,39 @@
+---
+# Create a new database with full configuration
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Database
+metadata:
+  name: myapp-production
+spec:
+  forProvider:
+    # Database name (uses metadata.name if not specified)
+    name: myapp_production
+    # Role that owns the database
+    owner: myapp_admin
+    # Character encoding
+    encoding: UTF8
+    # Collation settings
+    lcCollate: en_US.UTF-8
+    lcCtype: en_US.UTF-8
+    # Template database
+    template: template1
+    # Maximum concurrent connections (-1 = unlimited)
+    connectionLimit: 100
+    # Whether this is a template database
+    isTemplate: false
+    # Allow connections to this database
+    allowConnections: true
+  providerConfigRef:
+    name: default
+---
+# A simpler database with minimal configuration
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Database
+metadata:
+  name: myapp-staging
+spec:
+  forProvider:
+    name: myapp_staging
+    owner: myapp_admin
+  providerConfigRef:
+    name: default

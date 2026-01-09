@@ -1,0 +1,33 @@
+---
+# First, create a secret with PostgreSQL credentials
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgresql-creds
+  namespace: crossplane-system
+type: Opaque
+stringData:
+  host: "your-postgresql-host.example.com"
+  port: "5432"
+  username: "postgres"
+  password: "your-secure-password"
+  database: "postgres"
+---
+# ProviderConfig for PostgreSQL connections
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: ProviderConfig
+metadata:
+  name: default
+spec:
+  credentials:
+    source: PostgreSQLConnectionSecret
+    connectionSecretRef:
+      namespace: crossplane-system
+      name: postgresql-creds
+  # SSL mode for connections
+  # Options: disable, allow, prefer, require, verify-ca, verify-full
+  sslMode: require
+  # Connection timeout in seconds
+  connectTimeout: 10
+  # Default database for connections when not specified in resources
+  defaultDatabase: postgres

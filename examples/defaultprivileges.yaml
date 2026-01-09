@@ -1,0 +1,79 @@
+---
+# Set default privileges for tables created by myapp_admin
+# This ensures future tables automatically get SELECT granted to readonly
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: DefaultPrivileges
+metadata:
+  name: default-table-select
+spec:
+  forProvider:
+    database: myapp_production
+    # Role that creates the objects
+    owner: myapp_admin
+    # Schema where default privileges apply
+    schema: myapp
+    # Role that receives the privileges
+    role: myapp_readonly
+    # Object type
+    objectType: TABLES
+    # Privileges to grant on new objects
+    privileges:
+      - SELECT
+  providerConfigRef:
+    name: default
+---
+# Default privileges for sequences
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: DefaultPrivileges
+metadata:
+  name: default-sequence-usage
+spec:
+  forProvider:
+    database: myapp_production
+    owner: myapp_admin
+    schema: myapp
+    role: myapp_service
+    objectType: SEQUENCES
+    privileges:
+      - USAGE
+      - SELECT
+  providerConfigRef:
+    name: default
+---
+# Default privileges for functions
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: DefaultPrivileges
+metadata:
+  name: default-function-execute
+spec:
+  forProvider:
+    database: myapp_production
+    owner: myapp_admin
+    schema: myapp
+    role: myapp_service
+    objectType: FUNCTIONS
+    privileges:
+      - EXECUTE
+  providerConfigRef:
+    name: default
+---
+# Default privileges for full table access
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: DefaultPrivileges
+metadata:
+  name: default-table-full
+spec:
+  forProvider:
+    database: myapp_production
+    owner: myapp_admin
+    schema: myapp
+    role: myapp_service
+    objectType: TABLES
+    privileges:
+      - SELECT
+      - INSERT
+      - UPDATE
+      - DELETE
+    withGrantOption: false
+  providerConfigRef:
+    name: default

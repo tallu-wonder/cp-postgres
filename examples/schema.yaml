@@ -1,0 +1,46 @@
+---
+# Create a schema for the application
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Schema
+metadata:
+  name: myapp-schema
+spec:
+  forProvider:
+    # Schema name
+    name: myapp
+    # Database where the schema will be created
+    database: myapp_production
+    # Schema owner
+    owner: myapp_admin
+    # Only create if it doesn't exist
+    ifNotExists: true
+    # Whether to CASCADE on drop (drops all objects in schema)
+    dropCascade: false
+  providerConfigRef:
+    name: default
+---
+# Schema for reporting/analytics
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Schema
+metadata:
+  name: analytics-schema
+spec:
+  forProvider:
+    name: analytics
+    database: myapp_production
+    owner: myapp_admin
+  providerConfigRef:
+    name: default
+---
+# Schema for audit logs
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Schema
+metadata:
+  name: audit-schema
+spec:
+  forProvider:
+    name: audit
+    database: myapp_production
+    owner: myapp_admin
+  providerConfigRef:
+    name: default

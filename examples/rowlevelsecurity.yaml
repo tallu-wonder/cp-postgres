@@ -1,0 +1,103 @@
+---
+# Row-Level Security for multi-tenant isolation
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: RowLevelSecurity
+metadata:
+  name: tenant-isolation
+spec:
+  forProvider:
+    database: myapp_production
+    schema: myapp
+    table: users
+    # Enable RLS on the table
+    enabled: true
+    # Force RLS even for table owner
+    forceRowLevelSecurity: false
+    # RLS policies
+    policies:
+      - name: tenant_isolation_select
+        # Which commands this policy applies to
+        command: SELECT
+        # Roles this policy applies to (empty = all roles)
+        roles:
+          - myapp_service
+        # Expression that must be true for rows to be visible
+        using: "tenant_id = current_setting('app.current_tenant')::integer"
+        # Permissive (OR'd with other policies) or Restrictive (AND'd)
+        permissive: true
+
+      - name: tenant_isolation_insert
+        command: INSERT
+        roles:
+          - myapp_service
+        # WITH CHECK expression for INSERT/UPDATE
+        withCheck: "tenant_id = current_setting('app.current_tenant')::integer"
+        permissive: true
+
+      - name: tenant_isolation_update
+        command: UPDATE
+        roles:
+          - myapp_service
+        # USING for which rows can be seen/modified
+        using: "tenant_id = current_setting('app.current_tenant')::integer"
+        # WITH CHECK for new values
+        withCheck: "tenant_id = current_setting('app.current_tenant')::integer"
+        permissive: true
+
+      - name: tenant_isolation_delete
+        command: DELETE
+        roles:
+          - myapp_service
+        using: "tenant_id = current_setting('app.current_tenant')::integer"
+        permissive: true
+  providerConfigRef:
+    name: default
+---
+# RLS for orders table with same tenant isolation
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: RowLevelSecurity
+metadata:
+  name: orders-tenant-isolation
+spec:
+  forProvider:
+    database: myapp_production
+    schema: myapp
+    table: orders
+    enabled: true
+    forceRowLevelSecurity: false
+    policies:
+      - name: tenant_orders_all
+        command: ALL
+        roles:
+          - myapp_service
+        using: "tenant_id = current_setting('app.current_tenant')::integer"
+        withCheck: "tenant_id = current_setting('app.current_tenant')::integer"
+        permissive: true
+  providerConfigRef:
+    name: default
+---
+# RLS with restrictive policy (must satisfy ALL restrictive policies)
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: RowLevelSecurity
+metadata:
+  name: audit-restriction
+spec:
+  forProvider:
+    database: myapp_production
+    schema: audit
+    table: audit_logs
+    enabled: true
+    forceRowLevelSecurity: true  # Apply even to table owner
+    policies:
+      # Permissive: allow access to own records
+      - name: user_own_records
+        command: SELECT
+        using: "user_id = current_user::text"
+        permissive: true
+      # Restrictive: additional check that must also pass
+      - name: only_recent_records
+        command: SELECT
+        using: "created_at > now() - interval '90 days'"
+        permissive: false  # Restrictive policy
+  providerConfigRef:
+    name: default

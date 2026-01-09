@@ -1,0 +1,252 @@
+---
+# Complete Example: Multi-tenant SaaS Application Setup
+#
+# This example shows how to set up a complete PostgreSQL environment
+# for a multi-tenant SaaS application with proper isolation and security.
+#
+# Components:
+# 1. Database for the application
+# 2. Roles (admin, service, readonly)
+# 3. Application schema
+# 4. Grants for each role
+# 5. Default privileges for future objects
+# 6. Common extensions
+# 7. Row-level security for tenant isolation
+
+---
+# 1. Create the application database
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Database
+metadata:
+  name: saas-production
+spec:
+  forProvider:
+    name: saas_production
+    encoding: UTF8
+    lcCollate: en_US.UTF-8
+    lcCtype: en_US.UTF-8
+    connectionLimit: 200
+  providerConfigRef:
+    name: default
+---
+# 2a. Admin role (for migrations and DDL)
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Role
+metadata:
+  name: saas-admin
+spec:
+  forProvider:
+    name: saas_admin
+    login: true
+    createDb: false
+    createRole: false
+    inherit: true
+    connectionLimit: 5
+    configurationParameters:
+      statement_timeout: "60s"
+  providerConfigRef:
+    name: default
+---
+# 2b. Service role (for application)
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Role
+metadata:
+  name: saas-service
+spec:
+  forProvider:
+    name: saas_service
+    login: true
+    inherit: true
+    connectionLimit: 50
+    configurationParameters:
+      statement_timeout: "30s"
+  providerConfigRef:
+    name: default
+---
+# 2c. Readonly role (for reporting)
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Role
+metadata:
+  name: saas-readonly
+spec:
+  forProvider:
+    name: saas_readonly
+    login: true
+    inherit: true
+    connectionLimit: 20
+    configurationParameters:
+      default_transaction_read_only: "on"
+      statement_timeout: "120s"
+  providerConfigRef:
+    name: default
+---
+# 3. Create application schema
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Schema
+metadata:
+  name: saas-app-schema
+spec:
+  forProvider:
+    name: app
+    database: saas_production
+    owner: saas_admin
+  providerConfigRef:
+    name: default
+---
+# 4a. Grant schema usage to service role
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: saas-service-schema
+spec:
+  forProvider:
+    role: saas_service
+    database: saas_production
+    privileges:
+      schema:
+        name: app
+        privileges:
+          - USAGE
+  providerConfigRef:
+    name: default
+---
+# 4b. Grant schema usage to readonly role
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: saas-readonly-schema
+spec:
+  forProvider:
+    role: saas_readonly
+    database: saas_production
+    privileges:
+      schema:
+        name: app
+        privileges:
+          - USAGE
+  providerConfigRef:
+    name: default
+---
+# 4c. Grant database connect
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Grant
+metadata:
+  name: saas-service-connect
+spec:
+  forProvider:
+    roles:
+      - saas_service
+      - saas_readonly
+    database: saas_production
+    privileges:
+      database:
+        privileges:
+          - CONNECT
+  providerConfigRef:
+    name: default
+---
+# 5a. Default privileges for tables (service role)
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: DefaultPrivileges
+metadata:
+  name: saas-default-tables-service
+spec:
+  forProvider:
+    database: saas_production
+    owner: saas_admin
+    schema: app
+    role: saas_service
+    objectType: TABLES
+    privileges:
+      - SELECT
+      - INSERT
+      - UPDATE
+      - DELETE
+  providerConfigRef:
+    name: default
+---
+# 5b. Default privileges for tables (readonly role)
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: DefaultPrivileges
+metadata:
+  name: saas-default-tables-readonly
+spec:
+  forProvider:
+    database: saas_production
+    owner: saas_admin
+    schema: app
+    role: saas_readonly
+    objectType: TABLES
+    privileges:
+      - SELECT
+  providerConfigRef:
+    name: default
+---
+# 5c. Default privileges for sequences
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: DefaultPrivileges
+metadata:
+  name: saas-default-sequences
+spec:
+  forProvider:
+    database: saas_production
+    owner: saas_admin
+    schema: app
+    role: saas_service
+    objectType: SEQUENCES
+    privileges:
+      - USAGE
+      - SELECT
+  providerConfigRef:
+    name: default
+---
+# 6a. Install pgcrypto extension
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Extension
+metadata:
+  name: saas-pgcrypto
+spec:
+  forProvider:
+    name: pgcrypto
+    database: saas_production
+    cascade: true
+  providerConfigRef:
+    name: default
+---
+# 6b. Install uuid-ossp extension
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: Extension
+metadata:
+  name: saas-uuid
+spec:
+  forProvider:
+    name: uuid-ossp
+    database: saas_production
+    cascade: true
+  providerConfigRef:
+    name: default
+---
+# 7. Row-level security for tenant isolation
+# Note: This assumes a 'tenants' table exists with tenant_id column
+# The application sets app.current_tenant before queries
+apiVersion: postgresql.crossplane.io/v1alpha1
+kind: RowLevelSecurity
+metadata:
+  name: saas-tenant-rls
+spec:
+  forProvider:
+    database: saas_production
+    schema: app
+    table: tenants
+    enabled: true
+    forceRowLevelSecurity: false
+    policies:
+      - name: tenant_isolation
+        command: ALL
+        roles:
+          - saas_service
+        using: "id = current_setting('app.current_tenant', true)::uuid"
+        withCheck: "id = current_setting('app.current_tenant', true)::uuid"
+        permissive: true
+  providerConfigRef:
+    name: default
