@@ -1,10 +1,10 @@
-apiVersion: meta.pkg.crossplane.io/v1alpha1
+apiVersion: meta.pkg.crossplane.io/v1
 kind: Provider
 metadata:
   name: provider-postgresql
   annotations:
-    meta.crossplane.io/maintainer: Crossplane Maintainers <info@crossplane.io>
-    meta.crossplane.io/source: github.com/crossplane-contrib/provider-postgresql
+    meta.crossplane.io/maintainer: tallu-wonder
+    meta.crossplane.io/source: github.com/tallu-wonder/cp-postgres
     meta.crossplane.io/license: Apache-2.0
     meta.crossplane.io/description: |
       A Crossplane provider for managing PostgreSQL resources including databases,
@@ -25,4 +25,4 @@ metadata:
       - Row-level security policies
 spec:
   controller:
-    image: crossplane/provider-postgresql:latest
+    image: ghcr.io/tallu-wonder/provider-postgresql:v0.1.0
